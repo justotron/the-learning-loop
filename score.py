@@ -44,7 +44,7 @@ STATED = ("seat", "service", "model", "effort")  # what an Attribution line may 
 # The one list of seat types: what a contributor was doing on this job.
 SEATS = {"Thinker": "figures it out", "Doer": "makes it happen", "Checker": "makes sure it is right"}
 SEAT_NAMES = tuple(name.casefold() for name in SEATS)
-FILTERS = (*STATED, "person", "source")
+FILTERS = (*STATED, "person", "source", "house", "agent", "category")
 SOURCES = ("agent", "gold star")
 
 # Synonyms to merge, as {"another name": "the name to count under"}.
@@ -135,22 +135,24 @@ def parse(body):
     return [line[:4] for line in found if line[1] != STAR], skipped
 
 
-def matches(filters, kind, who, person):
+def matches(filters, kind, who, person, house, agent, category):
     """Whether one counted line passes every filter. Each is exact; what was not stated is `unknown`."""
     have = {name: who.get(name, UNKNOWN) for name in STATED}
     have.update(person=person, source=SOURCES[kind == STAR])  # an agent's answer has no person
+    have.update(house=house, agent=clean(agent, "."), category=category)
     return all(have[name] == wanted for name, wanted in filters.items())
 
 
 def reviews(issues):
-    """Yield (number, body) for each review issue, oldest first."""
+    """Yield each review with the posting account supplied by GitHub, oldest first."""
     found = []
     for issue in issues if isinstance(issues, list) else []:
         if not isinstance(issue, dict) or "pull_request" in issue:
             continue
         number, title, body = issue.get("number"), issue.get("title"), issue.get("body")
         if type(number) is int and isinstance(title, str) and title.startswith("[Review]"):
-            found.append((number, body if isinstance(body, str) else ""))
+            login = (issue.get("user") or {}).get("login") or UNKNOWN
+            found.append((number, body if isinstance(body, str) else "", same(login)))
     return sorted(found)
 
 
@@ -180,9 +182,9 @@ def render(issues, aliases=None, filters=None, repo=""):
     board = {kind: {} for kind in (*DIRECTIONS, STAR)}
     jobs, contributions, flagged, every_job, matched = set(), set(), [], set(), set()
 
-    for number, body in reviews(issues):
+    for number, body, house in reviews(issues):
         slug = JOB.search(body)
-        job = ("job", slug.group(1).casefold()) if slug else ("issue", number)
+        job = ("job", house, slug.group(1).casefold()) if slug else ("issue", number)
         found, skipped, unlisted = read(body)
         if not found:
             flagged.append(f"- #{number}: no answers found")
@@ -192,11 +194,12 @@ def render(issues, aliases=None, filters=None, repo=""):
             flagged.append(f"- #{number}: {count(unlisted, 'seat type')} off the list ({', '.join(SEATS)})")
         for agent, kind, category, text, who, person in found:
             every_job.add(job)
-            if filters and not matches(filters, kind, who, person):
+            category = aliases.get(category, category)
+            if filters and not matches(filters, kind, who, person, house, agent, category):
                 continue
             matched.add(job)
             row = board[kind].setdefault(
-                aliases.get(category, category), {"votes": set(), "answers": set(), "issues": set(), "jobs": set()}
+                category, {"votes": set(), "answers": set(), "issues": set(), "jobs": set()}
             )
             row["issues"].add(number)
             row["jobs"].add(job)
@@ -291,6 +294,9 @@ def main(argv=None):
     said = dict.fromkeys(FILTERS, "exact, any case; 'unknown' for not stated")
     said.update(
         seat=f"a seat type: {', '.join(SEATS)}; 'unknown' for not stated",
+        house="GitHub login that posted the review",
+        agent="public agent alias",
+        category="category on the scoreboard",
         person="the alias on a Gold Star, so Gold Stars only; 'unknown' for none given",
         source="agent for the three questions, gold-star for a person's Gold Stars",
     )
@@ -298,7 +304,7 @@ def main(argv=None):
         parser.add_argument(f"--{name}", metavar="VALUE", help=f"print only this {name} ({said[name]})")
     args = parser.parse_args(argv)
     given = {name: getattr(args, name) for name in FILTERS if getattr(args, name) is not None}
-    filters = {name: clean(value, ".") or UNKNOWN for name, value in given.items()}
+    filters = {name: clean(value, "" if name == "category" else ".") or UNKNOWN for name, value in given.items()}
     if filters.get("seat", UNKNOWN) not in (UNKNOWN, *SEAT_NAMES):
         sys.exit(f"--seat is {', '.join(SEATS)} or unknown.")
     if "source" in filters:

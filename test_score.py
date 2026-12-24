@@ -23,6 +23,20 @@ def section(report, name):
 
 
 class Counting(unittest.TestCase):
+    def test_house_comes_from_github_and_scopes_replays(self):
+        body = "<!-- job:example -->\n### Scout\n- Keep | Tests | Check the result."
+        issues = [dict(review(i, body), user={"login": name})
+                  for i, name in enumerate(["Alpha", "Alpha", "Beta"], 1)]
+        self.assertIn("2 jobs · 2 contributions · 2 answers", score.render(issues))
+        filters = dict(house="alpha", agent="scout", category="verification")
+        report = score.render(issues, {"tests": "verification"}, filters)
+        self.assertIn("1 of 2 jobs", report)
+        self.assertIn("(#1, #2)", report)
+        self.assertNotIn("#3", report)
+        for name in filters:
+            self.assertIn("Nothing matches.", score.render(issues, {"tests": "verification"},
+                                                          dict(filters, **{name: "other"})))
+
     def test_ranks_each_question_apart_by_votes_then_alphabet(self):
         report = score.render([
             review(1, "### Ada\n- Keep | small steps | a\n- Keep | tests first | b\n- Stop | guessing | c"),
