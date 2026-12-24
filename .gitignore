@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.learning-loop/
+draft.md
+review.md
+!.github/ISSUE_TEMPLATE/review.md

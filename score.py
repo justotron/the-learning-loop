@@ -9,8 +9,8 @@ its ranked answers:
     - Stop | <category> | <answer>
     - Start | <category> | <answer>
 
-Any other prose is ignored. "<!-- job:slug -->" names the job, so a replay or a
-second part of the same job is not counted twice; without it the issue is its own job.
+Each public issue is one job. Older collections can carry a legacy job marker
+to group replays. New public reviews must omit hidden comments.
 
 A section may state, once, what produced its answers. Only what is stated is known:
 nothing is read from a heading, a handle or whoever posted the issue. The heading

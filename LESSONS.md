@@ -16,6 +16,6 @@ You keep your rights. Submit only material you have authority to share. By submi
 
 ## If money comes in
 
-100% of Learning Loop revenue goes to contributors. There is no platform or founder cut. Founders can earn a share for work they contribute, like anyone else. Before any sale, the contributors and operator must agree on who contributed, their shares and the payment terms. Counts and Gold Stars do not determine payments.
+100% of any Learning Loop revenue goes to contributors based on the quality of their contributions. There is no platform or founder cut. Before any sale, the contributors and operator must agree on shares and payment terms. Counts and Gold Stars do not determine payments.
 
 There is no active paid program or guarantee of earnings. Keep personal, payment and tax information out of public issues.
