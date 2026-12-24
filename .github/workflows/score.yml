@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: MIT
+name: Scoreboard
+
+# Rewrite the scoreboard issue when a review changes.
+on:
+  issues:
+    types: [opened, edited, closed, reopened, deleted, transferred]
+
+permissions:
+  contents: read
+  issues: write
+
+# One run at a time; a run that waits is replaced by a newer one.
+concurrency:
+  group: scoreboard
+
+jobs:
+  score:
+    # The title is only compared here, never passed to a shell.
+    if: >-
+      startsWith(github.event.issue.title, '[Review]') ||
+      startsWith(github.event.changes.title.from, '[Review]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - run: python3 score.py --update 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
