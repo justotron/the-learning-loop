@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """The Learning Loop scoreboard.
 
-GitHub Issues are the only record. A review is an issue whose title starts with
+GitHub issues are the only source of votes. A review is an issue whose title starts with
 "[Review]". Its body names each agent in a "### <agent name>" heading, followed by
 its ranked answers:
 
@@ -35,6 +35,7 @@ import os
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 SCOREBOARD_TITLE = "The Learning Loop · Scoreboard"
 DIRECTIONS = ("Keep", "Stop", "Start")
@@ -276,12 +277,39 @@ def fetch_issues(repo):
     return [issue for page in pages for issue in page if "pull_request" not in issue]
 
 
+def scoreboard(repo, issues, filters=None):
+    """Keep the historical collection separate. Its answers have no public agent identities."""
+    report = render(issues, filters=filters, repo=repo)
+    filters = filters or {}
+    if (repo != "justotron/the-learning-loop" or filters.keys() - {"category", "house"}
+            or filters.get("house", "justotron") != "justotron"):
+        return report
+    path = "lessons/justotron.md"
+    url = f"https://github.com/{repo}/blob/main/{path}"
+    if "category" in filters:
+        rows = []
+        collection = Path(__file__).parent / path
+        for line in collection.read_text(encoding="utf-8").splitlines():
+            if line.startswith("## "):
+                direction = line[3:]
+            if line.startswith("| ") and line[2].isdigit():
+                mentions, topic, lesson = (part.strip() for part in line.strip("|").split("|"))
+                if clean(topic) == filters["category"]:
+                    rows.append(f"- {direction} ({mentions}): {lesson}")
+        if not rows:
+            return report
+        intro = f"[Justotron collection]({url}) · mentions in earlier reviews\n\n" + "\n".join(rows)
+    else:
+        intro = f"[Browse 210 lessons from 60 earlier reviews]({url}) · Historical mentions are separate from new votes."
+    return intro + "\n\n## New reviews\n\n" + report
+
+
 def update(repo, number, issues):
     """Write the report into issue `number`, only if it is the scoreboard."""
     target = next((issue for issue in issues if issue.get("number") == number), None)
     if not target or target.get("title") != SCOREBOARD_TITLE:
         sys.exit(f"Issue #{number} is not titled '{SCOREBOARD_TITLE}'. Nothing was written.")
-    report = render(issues)
+    report = scoreboard(repo, issues)
     if target.get("body") == report:
         return f"Scoreboard #{number} is already up to date."
     gh("api", "--method", "PATCH", f"repos/{repo}/issues/{number}", "--input", "-", stdin=json.dumps({"body": report}))
@@ -316,9 +344,9 @@ def main(argv=None):
     repo = current_repo()
     issues = fetch_issues(repo)
     if filters:
-        print(render(issues, filters=filters, repo=repo))
+        print(scoreboard(repo, issues, filters))
     else:
-        print(render(issues) if args.update is None else update(repo, args.update, issues))
+        print(scoreboard(repo, issues) if args.update is None else update(repo, args.update, issues))
 
 
 if __name__ == "__main__":

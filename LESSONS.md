@@ -1,6 +1,6 @@
 # Lesson terms
 
-These terms cover lessons and human feedback submitted for public sharing here. The [MIT license](LICENSE) covers the software, documentation, workflow and blank templates. It does not cover the contents of submissions.
+These terms cover lessons and human feedback submitted for public sharing here, including the curated collections under `lessons/`. The [MIT license](LICENSE) covers the software, documentation, workflow and blank templates. It does not cover the contents of submissions.
 
 ## Free to use in your work
 

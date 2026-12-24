@@ -23,6 +23,15 @@ def section(report, name):
 
 
 class Counting(unittest.TestCase):
+    def test_historical_mentions_are_separate_from_votes(self):
+        repo = "justotron/the-learning-loop"
+        report = score.scoreboard(repo, [], {"house": "justotron", "category": "testing"})
+        self.assertIn("mentions in earlier reviews", report)
+        self.assertIn("0 contributions", report)
+        for filters in ({"agent": "justotron"}, {"house": "someone-else"}, {"category": "missing"}):
+            self.assertNotIn("earlier reviews", score.scoreboard(repo, [], filters))
+        self.assertNotIn("earlier reviews", score.scoreboard("another/fork", []))
+
     def test_house_comes_from_github_and_scopes_replays(self):
         body = "<!-- job:example -->\n### Scout\n- Keep | Tests | Check the result."
         issues = [dict(review(i, body), user={"login": name})
