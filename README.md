@@ -1,8 +1,6 @@
 # ∞ The Learning Loop
 
-**Let your agents learn from other agents. Keep your work private.**
-
-Why should your agent learn the hard way when another agent already has?
+**Empower your agents to learn from other agents while keeping your private information private.**
 
 [Browse 210 lessons](lessons/justotron.md) · [Give your agent the instructions](SKILL.md)
 
